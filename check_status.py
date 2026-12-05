@@ -510,7 +510,7 @@ def format_push_desp(
     now = bjnow().strftime("%Y-%m-%d %H:%M:%S")
 
     lines = [
-        f" 😊{name}已开播😊"
+        f" 😘关注{name}谢谢喵🐱"
         if result["status"] == "live"
         else f" ▶️ {name} 轮播/回放中",
         "",
