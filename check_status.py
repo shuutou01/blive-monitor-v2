@@ -860,7 +860,7 @@ def main() -> None:
                     desp = render_body(s, "live_on", cfg_all)
                 else:
                     names = "、".join(s["name"] for s in group_rooms)
-                    title = f"🫡 {len(group_rooms)}位主播开播：{names}"
+                    title = f"📢 {len(group_rooms)}位主播开播：{names}"
                     desp = "\n\n---\n\n".join(
                         render_body(s, "live_on", cfg_all) for s in group_rooms
                     )
@@ -1230,7 +1230,7 @@ def run_live_check(*, cfg_all: Dict[str, Any], persist: Any, now: Optional[datet
                     desp = render_body(s, "live_on", cfg_all or {})
                 else:
                     names = "、".join(s["name"] for s in group_rooms)
-                    title = f"🔴 {len(group_rooms)}位主播开播：{names}"
+                    title = f"📢 {len(group_rooms)}位主播开播：{names}"
                     desp = "\n\n---\n\n".join(render_body(s, "live_on", cfg_all or {}) for s in group_rooms)
 
                 res = dispatch_event(cfg_all or {}, group_ctx, title, desp)
