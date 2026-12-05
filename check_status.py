@@ -510,7 +510,7 @@ def format_push_desp(
     now = bjnow().strftime("%Y-%m-%d %H:%M:%S")
 
     lines = [
-        f" 😘关注{name}谢谢喵🐱"
+        f" 😘关注{name}喵，V我30打个SC谢谢喵🐱"
         if result["status"] == "live"
         else f" ▶️ {name} 轮播/回放中",
         "",
@@ -527,8 +527,6 @@ def format_push_desp(
         [
             "",
             f"👉 [进入直播间]：{live_url}",
-            "",
-            f"检测时间: {now}",
         ]
     )
 
@@ -862,7 +860,7 @@ def main() -> None:
                     desp = render_body(s, "live_on", cfg_all)
                 else:
                     names = "、".join(s["name"] for s in group_rooms)
-                    title = f"🔴 {len(group_rooms)}位主播开播：{names}"
+                    title = f"🫡 {len(group_rooms)}位主播开播：{names}"
                     desp = "\n\n---\n\n".join(
                         render_body(s, "live_on", cfg_all) for s in group_rooms
                     )
