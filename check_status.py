@@ -842,67 +842,64 @@ def main() -> None:
                     continue
 
                 # ---- 构建分组 title / desp（模板正文可选，legacy 路径逐字节一致）----
-                if len(group_rooms) == 1:
-                    s = group_rooms[0]
-                    title = format_push_title(s["name"], s["result"])
-                    desp = render_body(s, "live_on", cfg_all)
-                else:
-                    names = "、".join(s["name"] for s in group_rooms)
-                    title = f"📢 {len(group_rooms)}位主播开播：{names}"
-                    desp = "\n\n---\n\n".join(
-                        render_body(s, "live_on", cfg_all) for s in group_rooms
-                    )
+        # ---- 构建标题 / 正文（模板可选，legacy 兼容保持一致）----
+        # ---- 构建标题 / 正文（模板可选，legacy 兼容保持一致）----
+        for s in group_rooms:
+            title = format_push_title(s["name"], s["result"])
+            desp = render_body(s, "live_on", cfg_all or {})
+            res = dispatch_event(cfg_all or {}, group_ctx, title, desp)
+            channel = (pcfg.get("type") or "unknown").lower()
+            logger.info("推送%s: %s", "成功" if res.ok else "失败", title)
+            content_hash = _event_content_hash(channel, "live_on", title + desp)
 
-                res = dispatch_event(cfg_all, group_ctx, title, desp)
-                channel = (pcfg.get("type") or "unknown").lower()
-                logger.info("推送%s: %s", "成功" if res.ok else "失败", title)
-
-                if res.ok:
-                    # 推送成功后才记录去重（失败则不标记，下一轮可补推；房间级去重不变）
-                    for s in group_rooms:
-                        dedup_record(f"live:{s['platform']}_{s['rid']}")
-                        for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
-                            le["push"] = "pushed_ok"
-                elif res.last_error == "config: empty push_cfg":
-                    # 兜底（分组短路已覆盖）：仍标记未配置，不刷 error
-                    for s in group_rooms:
-                        for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
-                            le["push"] = "no_sendkey"
-                else:
-                    # 失败：写 error 级统一日志事件（含渠道+原因），下一轮 CI 可补推。
-                    # runtime.log 经 logger.error 始终落盘（不受 30min 节流）；
-                    # 注入 log_entries 的 error 事件会经 dedupe_by_throttle 落 history.json（受节流防刷屏）。
-                    primary = group_rooms[0]
-                    last_err = (res.last_error or "未知错误")[:200]
-                    logger.error(
-                        "通知推送失败 channel=%s attempts=%d last_error=%s: %s",
-                        channel, res.attempts, res.last_error, title,
-                    )
-                    log_entries.append(
-                        {
-                            "time": now_str,
-                            "name": primary["name"],
-                            "platform": primary["platform"],
-                            "status": "error",
-                            "title": title,
-                            "changed": False,
-                            "prev": None,
-                            "push": "pushed_fail",
-                            "rid": primary["rid"],
-                            "type": "error",
-                            "level": "error",
-                            "detail": f"通知发送失败（{channel}）：{last_err}",
-                            "account": primary["rid"],
-                        }
-                    )
-                    for s in group_rooms:
-                        for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
-                            le["push"] = "pushed_fail"
-        except Exception as e:
-            logger.error("推送异常: %s", e)
-            for le in log_entries:
-                if le["push"] == "queued":
-                    le["push"] = "push_error"
+            if res.ok:
+                persist.dedup_record(f"live:{s['platform']}_{s['rid']}")
+                for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
+                    le["push"] = "pushed_ok"
+                persist.notify_log(
+                    channel_id=channel,
+                    event_type="live_on",
+                    content_hash=content_hash,
+                    status="ok",
+                )
+            elif res.last_error == "config: empty push_cfg":
+                for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
+                    le["push"] = "no_sendkey"
+            else:
+                primary = s
+                last_err = (res.last_error or "未知错误")[:200]
+                logger.error(
+                    "通知推送失败 channel=%s attempts=%d last_error=%s: %s",
+                    channel,
+                    res.attempts,
+                    res.last_error,
+                    title,
+                )
+                log_entries.append(
+                    {
+                        "time": now_str,
+                        "name": primary["name"],
+                        "platform": primary["platform"],
+                        "status": "error",
+                        "title": title,
+                        "changed": False,
+                        "prev": None,
+                        "push": "pushed_fail",
+                        "rid": primary["rid"],
+                        "type": "error",
+                        "level": "error",
+                        "detail": f"通知发送失败（{channel}）：{last_err}",
+                        "account": primary["rid"],
+                    }
+                )
+                persist.notify_log(
+                    channel_id=channel,
+                    event_type="live_on",
+                    content_hash=content_hash,
+                    status="fail",
+                )
+                for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
+                    le["push"] = "pushed_fail"
 
     # 保存状态文件
     save_json_file(STATE_FILE, new_state)
