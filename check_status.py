@@ -459,27 +459,15 @@ def _as_int(v: Any) -> int:
         return 0
 
 def should_push(prev_status: Optional[str], curr_status: str) -> bool:
-    """判断是否需要推送通知
-
-    Args:
-        prev_status: 之前的状态
-        curr_status: 当前状态
-
-    Returns:
-        是否需要推送
-    """
-    if curr_status == "offline" or curr_status == "error":
+    """判断是否需要推送通知"""
+    if curr_status != "live":
         return False
     if prev_status is None:
-        return curr_status in ("live", "replay")
-
-    # 只有从「离线」状态变为「直播/回放」才推送（error 状态不触发，避免检测失败导致反复推送）
-    if prev_status == "offline" and curr_status in ("live", "replay"):
         return True
-    # 从回放变为直播，需要推送
+    if prev_status == "offline" and curr_status == "live":
+        return True
     if prev_status == "replay" and curr_status == "live":
         return True
-
     return False
 
 
