@@ -900,7 +900,9 @@ def main() -> None:
                 )
                 for le in queued_index.get(f"{s['platform']}_{s['rid']}", []):
                     le["push"] = "pushed_fail"
-
+except Exception:
+    pass
+    
     # 保存状态文件
     save_json_file(STATE_FILE, new_state)
     save_json_file(
